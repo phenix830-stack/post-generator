@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>治療院向け投稿文ジェネレーター</title>
+  <style>
+    :root {
+      font-family: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
+      color: #24342d;
+      background: #f5f5ef;
+      --paper: #fffefa;
+      --green: #225441;
+      --dark-green: #153e2f;
+      --pale-green: #e8f1e9;
+      --muted: #56675e;
+      --border: #dce3d8;
+      --danger: #a12722;
+      --soft-shadow: 0 2px 7px rgb(34 60 43 / 4%);
+      line-height: 1.55;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, h3, p, fieldset { margin: 0; }
+    button, input, select { font: inherit; }
+    button, select, summary { cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid #397158; outline-offset: 3px; }
+
+    .wrap { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+
+    .masthead {
+      background: #fafbf5;
+      border-top: 5px solid var(--green);
+      border-bottom: 1px solid var(--border);
+      padding-block: 34px 30px;
+    }
+
+    .masthead .wrap { display: flex; align-items: center; gap: 18px; }
+    .brand-mark {
+      position: relative;
+      align-self: flex-start;
+      flex: 0 0 56px;
+      height: 56px;
+      margin-top: 4px;
+      border-radius: 17px;
+      background: var(--green);
+    }
+
+    .brand-mark::before, .brand-mark::after {
+      content: "";
+      position: absolute;
+      top: 16px;
+      width: 13px;
+      height: 25px;
+      background: #ecf4e9;
+      border-radius: 13px 13px 2px 13px;
+    }
+
+    .brand-mark::before { left: 16px; transform: rotate(-38deg); }
+    .brand-mark::after { right: 15px; top: 13px; transform: rotate(38deg) scaleX(-1); }
+    .eyebrow { display: block; color: var(--green); font-size: .8rem; font-weight: 750; letter-spacing: .07em; }
+    h1 { font-size: clamp(1.38rem, 3.6vw, 2rem); font-weight: 750; line-height: 1.35; }
+    .subtitle { margin-top: 6px; color: var(--muted); font-size: .9rem; }
+    .history-link { margin-left: auto; flex: 0 0 auto; }
+
+    .workspace { padding-block: 29px 54px; }
+    .columns { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .panel { min-width: 0; padding: 24px; background: var(--paper); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--soft-shadow); }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .panel-head h2 { font-size: 1.18rem; color: var(--dark-green); }
+    .result-context { margin-top: 3px; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+    .panel-head .badge { white-space: nowrap; }
+    .badge { padding: 3px 9px; border-radius: 6px; background: var(--pale-green); color: var(--dark-green); font-size: .76rem; font-weight: 750; }
+
+    form { display: grid; gap: 16px; }
+    fieldset { min-width: 0; padding: 0; border: 0; }
+    .field { min-width: 0; }
+    .field-label { display: block; padding: 0; margin-bottom: 6px; font-size: .9rem; font-weight: 750; }
+    .optional { margin-left: 6px; font-size: .75rem; font-weight: 500; color: var(--muted); }
+    .hint { margin-top: 6px; color: var(--muted); font-size: .77rem; }
+    .input {
+      width: 100%;
+      min-height: 46px;
+      padding: 9px 11px;
+      border: 1px solid #cbd6cb;
+      border-radius: 9px;
+      background: #fff;
+      color: inherit;
+      font-size: 1rem;
+    }
+
+    .input::placeholder { color: #68776d; }
+    select.input { padding-right: 30px; }
+    .choice-grid, .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .choice.wide { grid-column: 1 / -1; }
+    .choice { position: relative; display: block; }
+    .choice input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .choice span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      height: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d1dbcf;
+      border-radius: 9px;
+      background: #fff;
+      font-size: .88rem;
+      cursor: pointer;
+    }
+
+    .choice span::before {
+      content: "";
+      flex: 0 0 14px;
+      height: 14px;
+      border: 1px solid #829587;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .choice input:checked + span { border-color: #6d9781; background: var(--pale-green); color: var(--dark-green); font-weight: 750; }
+    .choice input:checked + span::before { border: 4px solid var(--green); }
+    .choice input:focus-visible + span { outline: 3px solid #397158; outline-offset: 2px; }
+
+    .clinic-fields { padding-top: 15px; border-top: 1px solid var(--border); }
+    .field-pair { gap: 10px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 13px;
+      border: 1px solid #cbd8cd;
+      border-radius: 9px;
+      background: var(--paper);
+      color: var(--green);
+      font-size: .88rem;
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    .button:hover { background: #edf3eb; }
+    .primary { min-height: 50px; border-color: var(--green); background: var(--green); color: #fff; font-size: 1rem; }
+    .primary:hover { background: var(--dark-green); }
+    .primary:disabled { opacity: .62; cursor: wait; }
+    .generate-mark { font-size: 1.05rem; line-height: 1; }
+    .message { color: var(--danger); font-size: .85rem; overflow-wrap: anywhere; }
+    .storage-message { margin-bottom: 18px; padding: 11px 14px; border: 1px solid #e4bcb7; border-radius: 9px; background: #fff5f2; }
+
+    .results { scroll-margin-top: 12px; }
+    .results-empty {
+      min-height: 316px;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      text-align: center;
+      gap: 7px;
+      padding: 26px;
+      border: 1px dashed #c9d8c9;
+      border-radius: 13px;
+      background: #f8faf5;
+    }
+
+    .results-empty strong { font-size: 1rem; color: var(--dark-green); }
+    .results-empty p, .history-empty { color: var(--muted); font-size: .88rem; }
+    .empty-mark {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      margin-bottom: 7px;
+      border-radius: 50%;
+      background: #e8f1e7;
+    }
+
+    .empty-mark::before, .empty-mark::after {
+      content: "";
+      position: absolute;
+      top: 18px;
+      left: 21px;
+      width: 32px;
+      height: 40px;
+      border: 1.5px solid #729580;
+      border-radius: 5px;
+      background: #f8fbf5;
+      transform: rotate(-12deg);
+    }
+
+    .empty-mark::after {
+      top: 20px;
+      left: 26px;
+      transform: rotate(9deg);
+      background: linear-gradient(#729580, #729580) 7px 12px / 16px 1px no-repeat,
+                  linear-gradient(#729580, #729580) 7px 19px / 16px 1px no-repeat,
+                  linear-gradient(#729580, #729580) 7px 26px / 11px 1px no-repeat #fffefa;
+    }
+
+    .result-list { display: grid; gap: 13px; }
+    .post-card { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: #fcfdf9; }
+    .post-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+    .post-card h3 { font-size: .95rem; color: var(--dark-green); }
+    .count { font-size: .81rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .count.over-limit { color: var(--danger); font-weight: 750; }
+    .post-title { font-weight: 750; margin-bottom: 8px; }
+    .post-body, .post-title { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .93rem; line-height: 1.75; }
+    .post-tags { color: var(--green); }
+    .post-tag { display: inline-block; max-width: 100%; }
+    .post-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .copy-mark { position: relative; width: 14px; height: 15px; }
+    .copy-mark::before, .copy-mark::after { content: ""; position: absolute; width: 10px; height: 11px; border: 1px solid currentColor; border-radius: 2px; }
+    .copy-mark::before { top: 0; left: 0; }
+    .copy-mark::after { right: 0; bottom: 0; background: var(--paper); }
+
+    .history { margin-top: 24px; scroll-margin-top: 12px; }
+    .history .panel-head { margin-bottom: 11px; }
+    .history-list { list-style: none; margin: 0; padding: 0; }
+    .history-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding-block: 7px; align-items: start; border-top: 1px solid var(--border); }
+    .history-item:first-child { border-top: 0; }
+    .history-item:last-child { padding-bottom: 0; }
+    .history-item summary { min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 6px 4px; list-style: none; }
+    .history-item summary::-webkit-details-marker { display: none; }
+    .history-item summary::before { content: ""; flex: 0 0 8px; height: 8px; border-right: 1.5px solid var(--green); border-bottom: 1.5px solid var(--green); transform: rotate(-45deg); margin-inline: 1px 4px; }
+    .history-item details[open] summary::before { transform: rotate(45deg); }
+    .history-info { min-width: 0; }
+    .history-label { display: block; font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; }
+    .history-meta { display: block; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+    .history-content { margin: 5px 0 9px 22px; }
+    .history-content .count { margin-bottom: 8px; }
+    .delete { color: var(--danger); }
+    .delete:hover { background: #fff1ed; }
+
+    @media (max-width: 820px) {
+      .wrap { width: min(690px, calc(100% - 32px)); }
+      .columns { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .workspace { padding-block: 16px 32px; }
+      .history { margin-top: 16px; }
+      .results-empty { min-height: 224px; }
+    }
+
+    @media (max-width: 520px) {
+      .masthead { padding-block: 20px; }
+      .masthead .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+      .brand-mark { width: 44px; height: 44px; border-radius: 13px; }
+      .brand-mark::before, .brand-mark::after { width: 10px; height: 20px; }
+      .brand-mark::before { left: 12px; top: 12px; }
+      .brand-mark::after { right: 12px; top: 10px; }
+      .history-link { grid-column: 2; justify-self: start; margin: 0; }
+      .subtitle { font-size: .82rem; }
+      .panel { padding: 17px; border-radius: 15px; }
+      .panel-head { margin-bottom: 14px; }
+      .post-card { padding: 12px; }
+      .post-card-head { align-items: start; flex-wrap: wrap; gap: 4px 10px; }
+      .history-item { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1><span class="eyebrow">治療院向け</span>投稿文ジェネレーター</h1>
+        <p class="subtitle">投稿先とテーマを選んで、投稿文を3案作成できます。</p>
+      </div>
+      <a class="button history-link" href="#history">履歴を見る <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main class="wrap workspace">
+    <p id="storage-message" class="message storage-message" role="alert" hidden></p>
+    <div class="columns">
+      <section class="panel" aria-labelledby="settings-heading">
+        <div class="panel-head"><h2 id="settings-heading">投稿の設定</h2></div>
+
+        <form id="post-form">
+          <fieldset>
+            <legend class="field-label">投稿先</legend>
+            <div class="choice-grid">
+              <label class="choice wide"><input type="radio" name="platform" value="google" checked><span>Googleビジネスプロフィール</span></label>
+              <label class="choice"><input type="radio" name="platform" value="yahoo"><span>Yahoo!</span></label>
+              <label class="choice"><input type="radio" name="platform" value="instagram"><span>Instagram</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend class="field-label">編</legend>
+            <div class="choice-grid">
+              <label class="choice"><input type="radio" name="edition" value="cause" checked><span>原因編</span></label>
+              <label class="choice"><input type="radio" name="edition" value="care"><span>セルフケア編</span></label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label class="field-label" for="theme">テーマ</label>
+            <select class="input" id="theme" name="theme">
+              <option>肩こり</option>
+              <option>腰痛</option>
+              <option>頭痛</option>
+              <option>姿勢の崩れ</option>
+              <option>疲れ・だるさ</option>
+              <option>冷え</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="custom-theme">テーマの自由入力<span class="optional">任意</span></label>
+            <input class="input" id="custom-theme" name="customTheme" type="text" placeholder="例：足のむくみ" aria-describedby="custom-hint">
+            <p class="hint" id="custom-hint">入力すると、選択したテーマより優先されます。</p>
+          </div>
+
+          <div class="field" id="title-field" hidden>
+            <label class="field-label" for="post-title">Yahoo!のタイトル<span class="optional">任意</span></label>
+            <input class="input" id="post-title" name="title" type="text" placeholder="例：肩まわりがこわばるときに" aria-describedby="title-hint">
+            <p class="hint" id="title-hint">3案共通です。タイトルと本文の合計が330文字を超えると表示でお知らせします。</p>
+          </div>
+
+          <div class="clinic-fields">
+            <div class="field-pair">
+              <div class="field">
+                <label class="field-label" for="clinic">院名<span class="optional">任意</span></label>
+                <input class="input" id="clinic" name="clinic" type="text" placeholder="例：みどり治療院" aria-describedby="clinic-hint">
+              </div>
+              <div class="field">
+                <label class="field-label" for="region">地域<span class="optional">任意</span></label>
+                <input class="input" id="region" name="region" type="text" placeholder="例：世田谷区" aria-describedby="clinic-hint">
+              </div>
+            </div>
+            <p class="hint" id="clinic-hint">入力内容はこのブラウザに保存されます。</p>
+          </div>
+
+          <button class="button primary" id="generate" type="submit"><span class="generate-mark" aria-hidden="true">✦</span> 生成する</button>
+          <p id="generation-message" class="message" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section class="panel results" id="results" aria-labelledby="results-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="results-heading" tabindex="-1">生成した投稿文</h2>
+            <p class="result-context" id="result-context" hidden></p>
+          </div>
+          <span class="badge" id="result-count">0案</span>
+        </div>
+        <div class="results-empty" id="results-empty">
+          <span class="empty-mark" aria-hidden="true"></span>
+          <strong>投稿文はここに表示されます</strong>
+          <p>投稿を設定して「生成する」を押してください。</p>
+        </div>
+        <div class="result-list" id="result-list"></div>
+        <p id="announcement" class="sr-only" role="status" aria-atomic="true"></p>
+      </section>
+    </div>
+
+    <section class="panel history" id="history" aria-labelledby="history-heading">
+      <div class="panel-head">
+        <h2 id="history-heading" tabindex="-1">生成履歴</h2>
+        <span class="badge" id="history-count">0件</span>
+      </div>
+      <p class="history-empty" id="history-empty">保存された投稿文はまだありません。</p>
+      <ul class="history-list" id="history-list"></ul>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const platforms = {
+      google: "Googleビジネスプロフィール",
+      yahoo: "Yahoo!",
+      instagram: "Instagram"
+    };
+
+    const editions = { cause: "原因編", care: "セルフケア編" };
+
+    // 各テーマの導入・原因・セルフケア・締め・ハッシュタグを独立して選ぶ。
+    const themes = {
+      "肩こり": {
+        intro: [
+          "夕方になると、肩まわりがずっしり重く感じられることはありませんか？",
+          "画面から目を離したとき、肩に力が入ったままだと気づくことがあります。",
+          "仕事がひと段落したあと、肩のこわばりが気になる方へ。",
+          "首から肩にかけて張りを感じると、いつもの作業もひと苦労ですね。",
+          "気がつくと肩がすくんでいる。そんな日は、肩まわりに目を向ける機会です。"
+        ],
+        cause: [
+          "デスクワークで同じ姿勢が長く続くと、首や肩の筋肉に負担がかかることがあります。",
+          "画面が低い位置にあると、頭を前に出した姿勢が続き、首や肩が疲れやすくなることがあります。",
+          "緊張している間に肩をすくめていると、肩まわりの力が抜けにくくなることがあります。",
+          "机が高かったり、マウスが遠かったりすると、腕を支える肩に負担がかかりやすくなります。",
+          "重い荷物をいつも同じ肩で持つと、片側の首や肩に負担が偏ることがあります。"
+        ],
+        care: [
+          "作業の合間にいったん手を止め、息を吐きながら肩の力を抜いてみましょう。",
+          "痛みのない範囲で、両肩をゆっくり後ろに回してみましょう。違和感が増す動きは中止してください。",
+          "椅子に深く座り、腕を机や肘掛けに預けてみましょう。肩が自然に下りる高さが目安です。",
+          "スマートフォンを見るときは、肘を支えて画面を少し上げると、首を大きく曲げずに済みます。",
+          "長く座り続けたときは立ち上がり、腕を楽に下ろして少し歩いてみましょう。"
+        ],
+        close: [
+          "肩が重くなる時間帯に気づくところから始めてみましょう。",
+          "肩に力が入っていると感じたら、ひと息つく合図にしてみてください。",
+          "お仕事の合間に、肩まわりを休ませる時間を作ってみませんか。",
+          "肩の痛みや腕のしびれが続く場合は、医療機関に相談してください。",
+          "首や肩が楽に感じられる姿勢を、日中に探してみてください。"
+        ],
+        tags: [
+          ["肩こり", "肩まわり", "首肩ケア", "デスクワーク", "姿勢を見直す", "からだをいたわる"],
+          ["肩のこわばり", "首と肩", "デスク環境", "休憩時間", "日々のケア", "働く人の健康"],
+          ["肩の重さ", "肩のケア", "パソコン作業", "座り姿勢", "体のサイン", "からだメンテナンス"],
+          ["首肩の張り", "からだの習慣", "肩まわりのケア", "姿勢習慣", "仕事の合間に", "健康づくり"],
+          ["つらい肩こり", "首肩のケア", "こまめに休憩", "肩の負担", "身体のケア", "暮らしと健康"]
+        ]
+      },
+      "腰痛": {
+        intro: [
+          "立ち上がる瞬間に、腰の重さが気になることはありませんか？",
+          "家事や仕事のあと、腰がいつもより疲れていると感じる方へ。",
+          "車の運転やデスクワークが続く日は、腰の調子が気になることがあります。",
+          "前かがみの作業が終わって、腰にじわっと疲れを感じることはありませんか？",
+          "朝の支度や仕事の途中で腰の違和感に気づくと、気になりますよね。"
+        ],
+        cause: [
+          "同じ姿勢で座る時間が長いと、腰まわりがこわばることがあります。",
+          "荷物を体から離して持ち上げると、腰にかかる負担が大きくなりやすくなります。",
+          "前かがみの作業を長時間続けると、腰まわりに疲れがたまることがあります。",
+          "いつも片側に体重をかけて立つ習慣があると、腰まわりの負担が偏ることがあります。",
+          "慣れない運動や作業で急に強い負荷がかかると、腰の痛みにつながることがあります。"
+        ],
+        care: [
+          "座り仕事の合間には、無理のない範囲で立ち上がり、短い距離を歩いてみましょう。",
+          "軽い荷物を持ち上げるときは荷物を体に近づけ、腰だけでかがまずに膝も使いましょう。",
+          "座るときは足裏を床につけ、背もたれを使いながら楽に座れる位置を探してみましょう。",
+          "腰の痛みが増さない範囲で、近所を短時間歩くなど、続けやすい動きから始めてみましょう。",
+          "台所などで前かがみが続くときは、作業を区切り、ときどき姿勢を変えてみましょう。"
+        ],
+        close: [
+          "どんな動作のあとに腰が気になるか、日々の生活の中で振り返ってみてください。",
+          "腰に負担を感じたら、できそうなところから作業環境を見直してみましょう。",
+          "腰の痛みが続くときや、脚のしびれや力の入りにくさがあるときは、医療機関に相談してください。",
+          "長時間の作業がある日は、立ったり座ったりする機会を意識してみてください。",
+          "腰の様子を見ながら、普段の動き方を一つずつ振り返ってみませんか。"
+        ],
+        tags: [
+          ["腰痛", "腰まわり", "腰の負担", "デスクワーク", "腰のケア", "健康習慣"],
+          ["腰の重さ", "座り仕事", "仕事の合間に", "暮らしと健康", "からだのケア", "姿勢習慣"],
+          ["腰の違和感", "日々の動作", "作業環境", "立ち座り", "腰をいたわる", "体のサイン"],
+          ["腰の疲れ", "家事の工夫", "腰まわりのケア", "日々のケア", "立ち仕事", "身体づくり"],
+          ["腰痛の悩み", "腰と姿勢", "動き方の工夫", "暮らしを見直す", "からだ習慣", "無理なく続ける"]
+        ]
+      },
+      "頭痛": {
+        intro: [
+          "仕事中や休みの日に、頭痛で予定を変えることはありませんか？",
+          "頭が痛むたびに、何がきっかけだったのか気になることがありますね。",
+          "頭痛の起こり方に心当たりがある方も、きっかけが分からない方もいると思います。",
+          "いつもの時間帯に頭が痛くなる。そんなことが続くと気になりますよね。",
+          "頭痛がある日は、普段の仕事や家事に集中しづらいことがあります。"
+        ],
+        cause: [
+          "頭痛の種類によっては、睡眠不足や生活リズムの変化がきっかけになることがあります。",
+          "食事の間隔が空くことや水分不足が、人によっては頭痛のきっかけになります。",
+          "ストレスが続くときや、緊張がほどけたあとに頭痛が起こる方もいます。",
+          "片頭痛などでは、強い光や音がつらくなることがあります。現れ方には個人差があります。",
+          "頭痛にはいくつもの種類があります。痛む場所や時間帯、ほかの症状は、受診時に伝える手がかりになります。"
+        ],
+        care: [
+          "痛みが始まった時間と、そのときの症状を短く記録する習慣をつけてみましょう。",
+          "いつもの頭痛で光や音がつらいときは、静かで照明を落とせる場所で休んでみてください。",
+          "食事の時間がずれやすい日は、無理なく食事と水分補給ができるよう、休憩の時間を確保してみましょう。",
+          "就寝と起床の時刻が大きくずれないよう、できる範囲で生活リズムを整えてみましょう。",
+          "頭が痛いときは画面を見る作業からいったん離れ、体を休められる時間を取ってみてください。"
+        ],
+        close: [
+          "突然の激しい頭痛がある場合は、すぐに救急を利用してください。",
+          "頭痛を繰り返すときや日常生活に支障があるときは、医療機関に相談してください。",
+          "普段と違う強い頭痛や、手足の麻痺、ろれつの回りにくさがある場合は、すぐに救急を利用してください。",
+          "頭痛に伴う吐き気や光のつらさなども、受診の際に伝えてみてください。",
+          "頭痛が増えてきたと感じたら、早めに医療機関に相談してみてください。"
+        ],
+        tags: [
+          ["頭痛", "頭痛の記録", "暮らしと健康", "生活リズム", "体のサイン", "健康習慣"],
+          ["頭の痛み", "睡眠習慣", "休息時間", "体調管理", "日々の記録", "からだのケア"],
+          ["頭痛の悩み", "体調メモ", "生活習慣", "体を休める", "健康管理", "日々のケア"],
+          ["繰り返す頭痛", "休養", "睡眠と健康", "水分補給", "からだをいたわる", "健康づくり"],
+          ["気になる頭痛", "日々の体調", "生活の見直し", "体調の変化", "休憩時間", "生活とからだ"]
+        ]
+      },
+      "姿勢の崩れ": {
+        intro: [
+          "作業に夢中になると、いつの間にか背中が丸くなっていませんか？",
+          "座り直したときに、思った以上に前のめりだったと気づくことがあります。",
+          "スマートフォンを見ているうちに、首や背中が疲れることはありませんか？",
+          "立ち仕事のあと、いつも同じ脚に体重をかけていたと気づくことがあります。",
+          "姿勢を意識していても、忙しいと同じ格好が続きやすいものです。"
+        ],
+        cause: [
+          "作業台や画面の高さが合わないと、体を前に傾けた姿勢が長く続きやすくなります。",
+          "椅子が高くて足裏が床につかないと、安定した座り方を保ちにくくなります。",
+          "手元だけを見つめる時間が長いと、頭や肩が前に出た状態が続くことがあります。",
+          "立ち仕事で片側に体重を預け続けると、左右で疲れの出方が違うことがあります。",
+          "集中して同じ姿勢を取り続けると、姿勢を変える機会が減り、首や背中がこわばることがあります。"
+        ],
+        care: [
+          "作業の区切りで席を立ち、少し歩いてから座り直してみましょう。",
+          "足裏が床につきにくいときは、椅子の高さを下げるか、安定した足台を使ってみましょう。",
+          "画面は首を深く曲げずに見られる高さに調節し、手を伸ばしすぎずに操作できる位置を探してみましょう。",
+          "立ち仕事では、同じ立ち方を続けず、休憩のときに座ったり短く歩いたりしてみましょう。",
+          "よく使う道具を手元に寄せ、無理に前へ手を伸ばさずに作業できるようにしてみましょう。"
+        ],
+        close: [
+          "体を固定しすぎず、作業に合わせて楽に姿勢を変えられるといいですね。",
+          "毎日長く使う椅子や机から、少しずつ見直してみませんか。",
+          "まずは作業の合間に、座り方を変えられるタイミングを探してみてください。",
+          "姿勢を変えても疲れや痛みが続く場合は、医療機関に相談してください。",
+          "体のどこに負担がかかりやすいか、仕事中に思い出してみてください。"
+        ],
+        tags: [
+          ["姿勢", "座り方", "デスク環境", "足裏", "働く人の健康", "姿勢習慣"],
+          ["姿勢の悩み", "立ち姿勢", "体の使い方", "生活とからだ", "日々のケア", "からだをいたわる"],
+          ["姿勢を見直す", "デスクワーク", "机と椅子", "作業環境", "健康づくり", "体のサイン"],
+          ["姿勢の崩れ", "スマホ姿勢", "休憩時間", "座り仕事", "首肩ケア", "暮らしと健康"],
+          ["背中の疲れ", "座り姿勢", "からだの習慣", "立ち仕事", "身近な健康習慣", "体調管理"]
+        ]
+      },
+      "疲れ・だるさ": {
+        intro: [
+          "一日の終わりに、いつもより体が重く感じられることはありませんか？",
+          "朝から体がだるいと、いつもの準備や移動も負担に感じますね。",
+          "休んだつもりでも疲れが残っている。そんな日が気になる方へ。",
+          "予定が続くと、疲れに気づくのは帰宅してからということもあります。",
+          "忙しい日が重なるうちに、普段なら楽にできることもおっくうになりがちです。"
+        ],
+        cause: [
+          "睡眠時間が短い日やよく眠れない日が続くと、日中にだるさが残ることがあります。",
+          "仕事と家事の予定が詰まり、休む時間が少ない状態が続くと、疲れを感じやすくなることがあります。",
+          "食事を取る時間が不規則になったり、必要な量を取れなかったりすると、体がだるいと感じることがあります。",
+          "強いストレスが続くと、眠りや食欲に変化が出て、疲れを感じることがあります。",
+          "疲労やだるさには、生活上の負担のほか、貧血や感染症などが関係することもあります。"
+        ],
+        care: [
+          "忙しい日は予定の合間に数分の休憩を取り、座って水分を補給できる時間を作ってみましょう。",
+          "起床の時刻を決め、眠る時間も無理のない範囲で整えてみましょう。",
+          "毎日の予定の中で、食事と休息に使える時間を先に確保してみてください。",
+          "体調が落ち着いている日は、息が切れない程度の短い散歩から始めてみてもよいでしょう。",
+          "何をしていた日に疲れが残りやすいか、睡眠時間や体調とあわせて簡単に記録してみましょう。"
+        ],
+        close: [
+          "休んでもだるさが長引くときは、医療機関に相談してください。",
+          "疲れが溜まっている日は、今の体調に合わせて予定を調節してみてください。",
+          "いつもと違う疲れ方が続く場合は、早めに医療機関に相談してみましょう。",
+          "次に忙しくなる日のために、いつ休憩を取れそうか考えてみませんか。",
+          "できることを少しずつ続けながら、体調の変化を見てみてください。"
+        ],
+        tags: [
+          ["疲れ", "休息時間", "生活リズム", "からだをいたわる", "睡眠習慣", "健康管理"],
+          ["体のだるさ", "体調管理", "休養", "日々のケア", "からだ習慣", "働く人の健康"],
+          ["疲れが取れない", "睡眠と健康", "暮らしと健康", "生活習慣", "ひと休み", "体のサイン"],
+          ["疲労感", "体調メモ", "日々の体調", "健康づくり", "生活の見直し", "体を休める"],
+          ["だるさ", "食事と休息", "こまめに休憩", "生活とからだ", "体調の変化", "健康習慣"]
+        ]
+      },
+      "冷え": {
+        intro: [
+          "空調が効いた部屋で、手足の冷たさが気になることはありませんか？",
+          "足元が冷えると、机に向かっていても落ち着かないことがありますね。",
+          "外から帰ってきても、指先の冷えがしばらく気になることがあります。",
+          "昼と夜の気温差がある日は、思ったより体が冷えることがあります。",
+          "季節に関係なく、手足が冷たく感じられるという方もいます。"
+        ],
+        cause: [
+          "室温が低い場所や風が当たる位置に長くいると、手足が冷たく感じられることがあります。",
+          "汗や雨で衣類が湿ったままだと、体の熱が逃げやすくなります。",
+          "寒さに触れると手足の血管が収縮し、皮膚の温度が下がることがあります。",
+          "長時間座って動く機会が少ないと、足元の冷たさが気になることがあります。",
+          "冷えの感じ方には個人差があり、室温や服装のほか、体調の変化が関係することもあります。"
+        ],
+        care: [
+          "空調の風が当たるときは、席や風向きを調整し、薄手の上着で調節してみましょう。",
+          "足元の冷えには、足を締めつけにくい靴下やひざ掛けを使ってみましょう。",
+          "座っている時間が長い日は、無理のない範囲で立ち上がり、少し歩いてみましょう。",
+          "雨や汗で衣類が湿ったときは、乾いた靴下や服に早めに着替えましょう。",
+          "気温差のある日は、着脱しやすい服を重ね、屋内と屋外で調節してみてください。"
+        ],
+        close: [
+          "どんな場所や時間帯で冷えやすいか、日常の中で思い出してみてください。",
+          "体の温度を調節しやすい服装を、仕事や外出に合わせて用意してみませんか。",
+          "手足の冷えにしびれや色の変化が伴う場合は、医療機関に相談してください。",
+          "室温や服装を調節しても冷えが続く場合は、医療機関に相談してみましょう。",
+          "長く過ごす場所の空調や足元を見直すところから始めてみてください。"
+        ],
+        tags: [
+          ["冷え", "足元の冷え", "体温調節", "冷え対策", "季節のケア", "からだをいたわる"],
+          ["手足の冷え", "室温調整", "空調対策", "毎日の工夫", "生活とからだ", "体調管理"],
+          ["足の冷え", "服装の工夫", "ひざ掛け", "日々のケア", "暮らしと健康", "座り仕事"],
+          ["冷えの悩み", "温度差", "季節の変わり目", "衣類の工夫", "冷房対策", "体のサイン"],
+          ["指先の冷え", "体温管理", "からだのケア", "無理なく続ける", "生活習慣", "健康づくり"]
+        ]
+      }
+    };
+
+    // 自由入力では、入力語から病名や原因を推測せず、状況の振り返りと無理のないケアを案内する。
+    const customTemplates = {
+      intro: [
+        "「{theme}」が気になると、普段の生活の中でどう向き合えばいいか迷うことがありますね。",
+        "今日は「{theme}」について、日々の過ごし方を振り返ってみましょう。",
+        "「{theme}」が気になったとき、いつ、どんな場面だったか覚えていますか？",
+        "忙しい日が続くと、「{theme}」について考える時間を取りにくいことがあります。",
+        "「{theme}」が気になる方へ。ご自身の体調を振り返るところから始めてみませんか。"
+      ],
+      cause: [
+        "体の変化には、さまざまな背景が関わることがあります。気になり始めた時期と、その頃に変わったことを振り返ってみましょう。",
+        "同じ悩みがあっても、きっかけは人によって異なります。気になる場面や、その前後にしていたことが、相談時の手がかりになります。",
+        "体調は日によって変わることがあります。睡眠や食事、仕事の状況など、いつもと違うことがなかったか思い出してみてください。",
+        "複数の要因が重なることもあります。どのくらい続いているか、ほかに気になる症状があるかを整理しておくと、相談しやすくなります。",
+        "日常の変化が影響する場合もあれば、診察で初めて背景が分かる場合もあります。経過を記録しておくと、受診時に伝えやすくなります。"
+      ],
+      care: [
+        "気になることがあったら、いつ、どのくらい続いたかを短く書き留めてみましょう。",
+        "余裕のある時間を見つけて、ひと息つける休憩を予定に入れてみてください。",
+        "睡眠や食事の時間が不規則な日が続いていたら、取りやすい時間を見つけるところから始めてみましょう。",
+        "体調の変化に合わせて予定を調節できる日があれば、休息に使える時間を少し確保してみましょう。",
+        "外出から帰ったときなど、いつもの行動のあとに体調を振り返る時間を取ってみませんか。"
+      ],
+      close: [
+        "体調の変化が続く場合は、医療機関に相談してください。",
+        "自分にとって続けやすい方法を、一つずつ選んでみてください。",
+        "育児やお仕事の合間など、無理なく振り返れるタイミングを探してみてください。",
+        "生活に支障が出るほど気になる場合は、早めに医療機関に相談しましょう。",
+        "思い当たることがあれば、次に気になったときのために残しておいてもいいですね。"
+      ],
+      tags: [
+        ["日々のケア", "健康習慣", "体調管理", "からだに耳を傾ける", "健康づくり"],
+        ["暮らしと健康", "生活習慣", "からだのケア", "日々の体調", "休息時間"],
+        ["体のサイン", "健康管理", "体調メモ", "生活を見直す", "身体をいたわる"],
+        ["体調の記録", "からだ習慣", "休養", "生活とからだ", "セルフチェック"],
+        ["日常のケア", "体調の変化", "無理なく続ける", "毎日の工夫", "生活リズム"]
+      ]
+    };
+
+    const archiveKey = "clinic-post-generator.archive.v1";
+    const fieldKey = "clinic-post-generator.settings.v1.";
+    const yahooLimit = 330;
+    const form = document.getElementById("post-form");
+    const generateButton = document.getElementById("generate");
+    const titleField = document.getElementById("title-field");
+    const titleInput = document.getElementById("post-title");
+    const resultsHeading = document.getElementById("results-heading");
+    const resultList = document.getElementById("result-list");
+    const resultCount = document.getElementById("result-count");
+    const resultContext = document.getElementById("result-context");
+    const resultsEmpty = document.getElementById("results-empty");
+    const historyHeading = document.getElementById("history-heading");
+    const historyList = document.getElementById("history-list");
+    const historyCount = document.getElementById("history-count");
+    const historyEmpty = document.getElementById("history-empty");
+    const storageMessage = document.getElementById("storage-message");
+    const generationMessage = document.getElementById("generation-message");
+    const announcement = document.getElementById("announcement");
+    const storageProblems = new Set();
+    const dateFormat = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short", timeStyle: "short" });
+    let archive = { posts: [], deletedBodies: [] };
+    let archivePending = false;
+    let archiveQueue = Promise.resolve();
+    let currentPosts = [];
+    const archiveDatabase = openArchiveDatabase();
+    let archiveChannel;
+    try {
+      archiveChannel = new BroadcastChannel(archiveKey);
+    } catch {
+      // 履歴は、タブ間の通知が使えない環境でも保存できる。
+    }
+
+    function setStorageProblem(key, failed) {
+      if (failed) {
+        storageProblems.add(key);
+      } else {
+        storageProblems.delete(key);
+      }
+      storageMessage.hidden = storageProblems.size === 0;
+      storageMessage.textContent = storageMessage.hidden
+        ? ""
+        : "このブラウザで保存データを利用できません。保存できなかった変更は、ページを閉じると失われます。";
+    }
+
+    function readLocalArchive() {
+      if (archivePending) return archive;
+      try {
+        const saved = localStorage.getItem(archiveKey);
+        archive = saved === null ? { posts: [], deletedBodies: [] } : JSON.parse(saved);
+        setStorageProblem(archiveKey, false);
+      } catch {
+        setStorageProblem(archiveKey, true);
+      }
+      return archive;
+    }
+
+    function saveLocalArchive(next) {
+      archive = next;
+      try {
+        localStorage.setItem(archiveKey, JSON.stringify(archive));
+        archivePending = false;
+      } catch {
+        archivePending = true;
+      }
+      setStorageProblem(archiveKey, archivePending);
+    }
+
+    function openArchiveDatabase() {
+      return new Promise(resolve => {
+        try {
+          const request = indexedDB.open(archiveKey, 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("history");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    function runArchiveTransaction(database, action) {
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction("history", action ? "readwrite" : "readonly");
+        const store = transaction.objectStore("history");
+        const request = store.get("archive");
+        let next;
+        let changed;
+
+        request.onsuccess = () => {
+          const saved = request.result ?? { posts: [], deletedBodies: [] };
+          next = action ? action(saved) : saved;
+          changed = next !== saved;
+          if (changed) store.put(next, "archive");
+        };
+        transaction.oncomplete = () => resolve({ next, changed });
+        transaction.onabort = () => reject(transaction.error);
+      });
+    }
+
+    function changeArchive(action) {
+      const operation = archiveQueue.then(async () => {
+        const database = await archiveDatabase;
+        if (database) {
+          // 過去の本文の確認と履歴への追加を同じトランザクションで行う。
+          try {
+            const { next, changed } = await runArchiveTransaction(database, action);
+            archive = next;
+            setStorageProblem(archiveKey, false);
+            if (changed) archiveChannel?.postMessage("updated");
+          } catch (error) {
+            setStorageProblem(archiveKey, true);
+            throw error;
+          }
+        } else {
+          // IndexedDB が使えないブラウザではローカルストレージを使う。
+          const changeLocal = () => {
+            const saved = readLocalArchive();
+            const next = action ? action(saved) : saved;
+            if (next !== saved) saveLocalArchive(next);
+          };
+          if (navigator.locks) {
+            await navigator.locks.request(archiveKey, changeLocal);
+          } else {
+            changeLocal();
+          }
+        }
+        renderHistory();
+      });
+      archiveQueue = operation.catch(() => {});
+      return operation;
+    }
+
+    for (const name of ["clinic", "region"]) {
+      const input = form.elements[name];
+      const key = fieldKey + name;
+      try {
+        input.value = localStorage.getItem(key) ?? "";
+      } catch {
+        setStorageProblem(key, true);
+      }
+      input.addEventListener("input", () => {
+        try {
+          localStorage.setItem(key, input.value);
+          setStorageProblem(key, false);
+        } catch {
+          setStorageProblem(key, true);
+        }
+      });
+    }
+
+    function tagText(value) {
+      return value.normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}_]+/gu, "");
+    }
+
+    function getSettings() {
+      const data = new FormData(form);
+      const platform = data.get("platform");
+      return {
+        platform,
+        edition: data.get("edition"),
+        theme: data.get("customTheme").trim() || data.get("theme"),
+        clinic: data.get("clinic").trim(),
+        region: data.get("region").trim()
+      };
+    }
+
+    function getTemplateParts(settings) {
+      const isPreset = Object.hasOwn(themes, settings.theme);
+      const template = isPreset ? themes[settings.theme] : customTemplates;
+      const topicTag = tagText(settings.theme) || "からだのケア";
+      const tags = isPreset ? template.tags : template.tags.map(group => [topicTag, ...group]);
+      return [template.intro, template[settings.edition], template.close, tags];
+    }
+
+    function buildBody(settings, parts) {
+      const [intro, main, close, group] = parts;
+      const selectedTags = group.slice(0, settings.platform === "instagram" ? group.length : 2);
+      if (settings.platform === "instagram") {
+        selectedTags.push(settings.edition === "care" ? "セルフケア" : "からだの豆知識");
+      }
+      const localTag = tagText(settings.region);
+      if (localTag) selectedTags.push(localTag);
+
+      const localName = [settings.region, settings.clinic].filter(Boolean).join("の");
+      const signature = settings.clinic
+        ? `${localName}からお届けしました。`
+        : settings.region ? `${settings.region}のみなさんへ、日々の体調管理に役立つ情報をお届けします。` : "";
+      const paragraphs = [intro, main, close].map(line => line.replaceAll("{theme}", () => settings.theme));
+      if (signature) paragraphs.push(signature);
+      paragraphs.push([...new Set(selectedTags)].map(tag => "#" + tag).join(" "));
+      return paragraphs.join("\n\n");
+    }
+
+    function shuffledIndices(size) {
+      const indices = Array.from({ length: size }, (_, index) => index);
+      for (let index = size - 1; index > 0; index -= 1) {
+        const swap = Math.floor(Math.random() * (index + 1));
+        [indices[index], indices[swap]] = [indices[swap], indices[index]];
+      }
+      return indices;
+    }
+
+    function makePosts(settings, saved) {
+      const used = new Set([...saved.deletedBodies, ...saved.posts.map(post => post.body)]);
+      const parts = getTemplateParts(settings);
+      const total = parts.reduce((size, pool) => size * pool.length, 1);
+      const createdAt = new Date().toISOString();
+      const posts = [];
+
+      // 候補をランダムな順で1度ずつ調べる。候補が残り少ない場合も重複しない。
+      for (let offset of shuffledIndices(total)) {
+        const selected = parts.map(pool => {
+          const value = pool[offset % pool.length];
+          offset = Math.floor(offset / pool.length);
+          return value;
+        });
+        const body = buildBody(settings, selected);
+        if (used.has(body)) continue;
+        used.add(body);
+        posts.push({
+          id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
+          platform: settings.platform,
+          edition: settings.edition,
+          theme: settings.theme,
+          title: settings.title,
+          body,
+          createdAt
+        });
+        if (posts.length === 3) break;
+      }
+      return posts;
+    }
+
+    function element(tag, className, content) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (content !== undefined) node.textContent = content;
+      return node;
+    }
+
+    function charLength(value) {
+      return Array.from(value).length;
+    }
+
+    function updateCount(node, post) {
+      const bodyLength = charLength(post.body);
+      node.classList.remove("over-limit");
+      if (post.platform !== "yahoo") {
+        node.textContent = `本文 ${bodyLength}文字`;
+        return;
+      }
+
+      const total = charLength(post.title) + bodyLength;
+      const over = total > yahooLimit;
+      node.classList.toggle("over-limit", over);
+      node.textContent = `本文 ${bodyLength}文字 ／ 合計 ${total} / ${yahooLimit}文字`;
+      if (over) node.append(`（${total - yahooLimit}文字超過）`);
+    }
+
+    function updateTitle(node, title) {
+      node.textContent = title;
+      node.hidden = !title;
+    }
+
+    function bodyNode(body) {
+      const node = element("div", "post-body");
+      const tagStart = body.lastIndexOf("\n\n") + 2;
+      const tags = element("span", "post-tags");
+      for (const tag of body.slice(tagStart).split(" ")) {
+        if (tags.childNodes.length > 0) tags.append(" ");
+        tags.append(element("span", "post-tag", tag));
+      }
+      node.append(body.slice(0, tagStart), tags);
+      return node;
+    }
+
+    async function copyText(value) {
+      try {
+        await navigator.clipboard.writeText(value);
+        return true;
+      } catch {
+        // ローカルファイルや一部のブラウザでもボタンからコピーできるようにする。
+        const previousFocus = document.activeElement;
+        const selection = document.getSelection();
+        const ranges = Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index));
+        const input = element("textarea", "sr-only");
+        input.setAttribute("readonly", "");
+        input.value = value;
+        document.body.append(input);
+        let copied = false;
+        try {
+          input.select();
+          copied = document.execCommand("copy");
+        } catch {
+          copied = false;
+        } finally {
+          input.remove();
+          previousFocus?.focus({ preventScroll: true });
+          selection.removeAllRanges();
+          for (const range of ranges) selection.addRange(range);
+        }
+        return copied;
+      }
+    }
+
+    function copyButton(post, number) {
+      const button = element("button", "button", "");
+      button.type = "button";
+      button.setAttribute("aria-label", number ? `案${number}をコピー` : "履歴の投稿文をコピー");
+      const icon = element("span", "copy-mark");
+      icon.setAttribute("aria-hidden", "true");
+      const label = element("span", "", "コピー");
+      button.append(icon, label);
+      let resetLabel;
+
+      button.addEventListener("click", async () => {
+        const value = post.title ? `${post.title}\n\n${post.body}` : post.body;
+        const copied = await copyText(value);
+        clearTimeout(resetLabel);
+        label.textContent = copied ? "コピー済み" : "コピーできませんでした";
+        announcement.textContent = copied ? "投稿文をコピーしました。" : "投稿文のコピーに失敗しました。";
+        resetLabel = setTimeout(() => { label.textContent = "コピー"; }, 2000);
+      });
+      return button;
+    }
+
+    function renderResults() {
+      const [first] = currentPosts;
+      resultCount.textContent = `${currentPosts.length}案`;
+      resultsEmpty.hidden = currentPosts.length > 0;
+      resultContext.hidden = !first;
+      resultContext.textContent = first ? `${platforms[first.platform]} ・ ${editions[first.edition]} ・ ${first.theme}` : "";
+      resultList.replaceChildren(...currentPosts.map((post, index) => {
+        const card = element("article", "post-card");
+        const head = element("div", "post-card-head");
+        const title = element("p", "post-title");
+        const count = element("p", "count");
+        const actions = element("div", "post-actions");
+        updateTitle(title, post.title);
+        updateCount(count, post);
+        head.append(element("h3", "", `案${index + 1}`), count);
+        actions.append(copyButton(post, index + 1));
+        card.append(head, title, bodyNode(post.body), actions);
+        return card;
+      }));
+    }
+
+    function historyItem(post, openItems) {
+      const item = element("li", "history-item");
+      item.dataset.id = post.id;
+
+      const details = element("details");
+      details.open = openItems.has(post.id);
+      const summary = element("summary");
+      const info = element("span", "history-info");
+      info.append(
+        element("span", "history-label", post.title || post.body.split("\n")[0]),
+        element("span", "history-meta",
+          `${post.theme} ・ ${editions[post.edition]} ・ ${platforms[post.platform]} ・ ${dateFormat.format(new Date(post.createdAt))}`)
+      );
+      summary.append(info);
+
+      const content = element("div", "history-content");
+      const count = element("p", "count");
+      const title = element("p", "post-title");
+      const actions = element("div", "post-actions");
+      updateCount(count, post);
+      updateTitle(title, post.title);
+      actions.append(copyButton(post));
+      content.append(count, title, bodyNode(post.body), actions);
+      details.append(summary, content);
+
+      const remove = element("button", "button delete", "削除");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `削除：${post.title || post.body.split("\n")[0]}`);
+      remove.addEventListener("click", async () => {
+        const fallbackFocus = item.nextElementSibling?.dataset.id ?? item.previousElementSibling?.dataset.id;
+        try {
+          await changeArchive(saved => {
+            if (!saved.posts.some(entry => entry.id === post.id)) return saved;
+            return {
+              posts: saved.posts.filter(entry => entry.id !== post.id),
+              deletedBodies: [...saved.deletedBodies, post.body]
+            };
+          });
+        } catch {
+          return;
+        }
+        const nextItem = [...historyList.children].find(entry => entry.dataset.id === fallbackFocus);
+        (nextItem?.querySelector(".delete") ?? historyHeading).focus({ preventScroll: true });
+        announcement.textContent = "履歴から1件削除しました。";
+      });
+      item.append(details, remove);
+      return item;
+    }
+
+    function renderHistory() {
+      const openItems = new Set([...historyList.querySelectorAll("details[open]")].map(details => details.parentElement.dataset.id));
+      historyCount.textContent = `${archive.posts.length}件`;
+      historyEmpty.hidden = archive.posts.length > 0;
+      historyList.replaceChildren(...archive.posts.map(post => historyItem(post, openItems)));
+    }
+
+    function setTitleVisibility() {
+      titleField.hidden = form.elements.platform.value !== "yahoo";
+      titleInput.disabled = titleField.hidden;
+    }
+
+    form.addEventListener("change", event => {
+      if (event.target.name === "platform") setTitleVisibility();
+    });
+
+    titleInput.addEventListener("input", async () => {
+      if (currentPosts[0]?.platform !== "yahoo") return;
+      const title = titleInput.value.trim();
+      const ids = new Set(currentPosts.map(post => post.id));
+
+      currentPosts = currentPosts.map(post => ({ ...post, title }));
+      renderResults();
+
+      await changeArchive(saved => {
+        if (!saved.posts.some(post => ids.has(post.id) && post.title !== title)) return saved;
+        return {
+          ...saved,
+          posts: saved.posts.map(post => ids.has(post.id) ? { ...post, title } : post)
+        };
+      }).catch(() => {});
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const settings = getSettings();
+      generateButton.disabled = true;
+      generationMessage.hidden = true;
+      try {
+        let posts;
+        await changeArchive(saved => {
+          const title = settings.platform === "yahoo" ? titleInput.value.trim() : "";
+          posts = makePosts({ ...settings, title }, saved);
+          return posts.length ? { ...saved, posts: [...posts, ...saved.posts] } : saved;
+        });
+
+        if (posts.length < 3) {
+          generationMessage.textContent = posts.length
+            ? "この設定で作れる新しい投稿文は残りわずかです。別の案を作るには、テーマなどを変えてください。"
+            : "この設定で作れる新しい投稿文がありません。テーマなどを変えてください。";
+          generationMessage.hidden = false;
+        }
+
+        if (posts.length) {
+          currentPosts = posts;
+          renderResults();
+          announcement.textContent = `投稿文を${posts.length}案生成しました。`;
+          if (window.matchMedia("(max-width: 820px)").matches) {
+            document.getElementById("results").scrollIntoView({ block: "start" });
+            resultsHeading.focus({ preventScroll: true });
+          }
+        }
+      } catch {
+        generationMessage.textContent = "投稿文の生成に失敗しました。もう一度お試しください。";
+        generationMessage.hidden = false;
+      } finally {
+        generateButton.disabled = false;
+      }
+    });
+
+    window.addEventListener("storage", event => {
+      if (event.key === archiveKey || event.key === null) {
+        changeArchive().catch(() => {});
+      }
+    });
+    archiveChannel?.addEventListener("message", () => changeArchive().catch(() => {}));
+
+    setTitleVisibility();
+    changeArchive().catch(() => {});
+  </script>
+</body>
+</html>
