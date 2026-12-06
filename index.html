@@ -395,6 +395,7 @@
     };
 
     const editions = { cause: "原因編", care: "セルフケア編" };
+    const suitaBookingUrl = "https://kinmaq.com/branch/osaka/suita/contact/";
 
     // 案ごとに導入と本文の切り口をそろえる。締めとタグは案の間で重複しないように選ぶ。
     const postAngles = {
@@ -402,19 +403,22 @@
         label: "からだの仕組み",
         greeting: clinic => `こんにちは。${clinic}です。`,
         careHeading: "【からだをいたわる方法】",
-        invitation: location => `🌿${location}お身体の使い方について気になることがあれば、お気軽にご相談ください。`
+        visitDetails: "初回は姿勢や動きを確認します。",
+        booking: (location, details, channel) => `${location}動くときの負担が気になる方へ。${details}初回のご予約は${channel}へ。`
       },
       habit: {
         label: "日常の習慣",
         greeting: clinic => `${clinic}から、今日も日々のケアをお伝えします！`,
         careHeading: "【日常でできるひと工夫】",
-        invitation: location => `🍃${location}普段の過ごし方でお悩みの方は、ご相談くださいね。`
+        visitDetails: "初回はつらい動作をお伺いします。",
+        booking: (location, details, channel) => `${location}仕事や家事でお困りの方へ。${details}${channel}で初回をご予約ください。`
       },
       impact: {
         label: "続いたときの影響",
         greeting: clinic => `${clinic}からお伝えします。`,
         careHeading: "【気になる日が続くときのケア】",
-        invitation: location => `🌱${location}同じお悩みが続いている方は、どんな場面で気になるかお聞かせください。`
+        visitDetails: "初回はお悩みの経過をお聞きします。",
+        booking: (location, details, channel) => `${location}日々の動きに不便を感じる方へ。${details}ご来院の予約は${channel}へ。`
       }
     };
 
@@ -600,7 +604,7 @@
         google: {
           mechanism: "腰だけで上半身の重さを受け止める場面が続くと、腰まわりが疲れたりこわばったりすることがあります。腰の曲がり方だけでなく、足の位置や、手で何を支えているかも負担の感じ方に関係します。たとえば、床のかごを取るとき、足を止めたまま手を遠くに伸ばすと、前に傾いた上半身を支える時間が長くなります。かごの近くに移動するだけでも、動きやすさが変わることがあります。",
           habit: "腰が気になる場面は、特別な運動よりも、気づかず毎日繰り返している作業に隠れていることがあります。動きを丸ごとやめる必要があるとは限りません。作業を始める位置と、その格好を続ける時間に目を向けてみましょう。たとえば、台所で流しの奥に手を伸ばし続けると、短く見える家事でも腰が休まる機会は意外と少なくなります。作業を小分けにできるか考えると、試しやすい工夫が見つかります。",
-          impact: "腰の負担を感じる日が重なると、動き始めにためらったり、日常の作業を後回しにしたりすることがあります。大切なのは経過を観察することです。たとえば、買い物から戻って荷物を片づけるとき、先週は休まずできていたのに、今週は座ってからでないと続けにくいとします。いつから変わったか、休んだあとはどうだったかが分かると、無理のない過ごし方を考えたり、受診時に様子を伝えたりしやすくなります。"
+          impact: "腰の負担を感じる日が重なると、動き始めにためらったり、日常の作業を後回しにしたりすることがあります。たとえば、買い物から戻って荷物を片づけるとき、先週は休まずできていたのに、今週は座ってからでないと続けにくいとします。いつから変わったか、休んだあとはどうだったかを振り返ると、今感じている負担を具体的に伝えやすくなります。"
         },
         close: [
           "どんな動作のあとに腰が気になるか、日々の生活の中で振り返ってみてください。",
@@ -1304,27 +1308,44 @@
     }
 
     function buildPostText(settings, angle, context, [intro, section, close, group]) {
+      const isGoogle = settings.platform === "google";
       const isYahoo = settings.platform === "yahoo";
       const isCare = settings.edition === "care";
       const style = postAngles[angle];
       const heading = `◤${section.title.replaceAll("{theme}", () => settings.theme)}◢`;
+      const suggestedTitle = isYahoo ? heading : "";
       const greeting = settings.clinic ? style.greeting(settings.clinic) : "";
       const main = isCare ? `${style.careHeading}\n${section.text}` : section.text;
       const introduction = intro.replaceAll("{theme}", () => settings.theme);
       const opening = greeting ? `${introduction}\n${greeting}` : introduction;
-      const paragraphs = isCare ? [opening, context, main, close] : [opening, main, context, close];
+      const clinicName = settings.clinic.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+      const isSuita = ["kinmaq整体院吹田院", "next整体kinmaq吹田院"].includes(clinicName);
+      const hasBooking = !/医療機関|救急|受診/.test(main + context + close);
+      const location = settings.region ? `${settings.region}で` : "";
+      const details = isSuita ? style.visitDetails : "";
+      const channel = isSuita ? "公式サイトの予約ページ" : "当院の予約窓口";
+      const booking = hasBooking ? style.booking(location, details, channel) : "";
+      const tags = group?.map(tag => "#" + tag).join(" ");
 
-      if (!isYahoo) paragraphs.unshift(heading);
-      if ((settings.clinic || settings.region) && !/医療機関|救急|受診/.test(main + context + close)) {
-        const location = settings.region ? `${settings.region}で` : "";
-        const invitation = style.invitation(location);
-        const lengthWithInvitation = charLength([...paragraphs, invitation].filter(Boolean).join("\n\n"));
-        if (settings.platform !== "google" || lengthWithInvitation <= 450) paragraphs.push(invitation);
+      function assemble(background, url = "") {
+        const paragraphs = isCare ? [opening, background, main, close] : [opening, main, background, close];
+        if (!isYahoo) paragraphs.unshift(heading);
+        return [...paragraphs, booking, url, tags].filter(Boolean).join("\n\n");
       }
 
-      if (group?.length) paragraphs.push(group.map(tag => "#" + tag).join(" "));
-
-      return { body: paragraphs.filter(Boolean).join("\n\n"), suggestedTitle: isYahoo ? heading : "" };
+      const backgrounds = [context];
+      if (isGoogle && hasBooking) {
+        const [explanation, example] = context.split("\n\n");
+        const firstSentence = explanation.match(/^.*?。/)?.[0];
+        if (firstSentence && example) backgrounds.push(`${firstSentence}\n\n${example}`);
+      }
+      const options = backgrounds.map(background => assemble(background));
+      if (hasBooking && isSuita && (isGoogle || isYahoo)) {
+        options.unshift(...backgrounds.map(background => assemble(background, suitaBookingUrl)));
+      }
+      const limit = isGoogle ? 450 : isYahoo ? yahooLimit - charLength(suggestedTitle) : Infinity;
+      const body = options.find(option => charLength(option) <= limit) ?? options.at(-1);
+      return { body, suggestedTitle, hasBooking };
     }
 
     function shuffledIndices(size) {
@@ -1344,7 +1365,7 @@
       const total = parts.reduce((size, pool) => size * pool.length, 1);
       const candidates = new Map();
 
-      // 締めとタグの候補が同じものは、未使用の本文から最初の1件を残す。
+      // 締めとタグが同じ候補は、初回予約への案内を含む未使用の本文を優先する。
       for (let offset of shuffledIndices(total)) {
         const indices = parts.map(pool => {
           const index = offset % pool.length;
@@ -1352,15 +1373,16 @@
           return index;
         });
         const key = `${indices[2]}:${indices[3]}`;
-        if (candidates.has(key)) continue;
+        const previous = candidates.get(key);
+        if (previous?.hasBooking) continue;
         const selected = indices.map((index, part) => parts[part][index]);
-        const { body, suggestedTitle } = buildPostText(settings, angle, context, selected);
-        if (used.has(body)) continue;
+        const { body, suggestedTitle, hasBooking } = buildPostText(settings, angle, context, selected);
+        if (used.has(body) || (previous && !hasBooking)) continue;
         const tags = selected[3] ?? [];
         const tagGroup = selected[3] ? indices[3] : null;
-        candidates.set(key, { angle, body, suggestedTitle, closing: selected[2], tags, tagGroup });
+        candidates.set(key, { angle, body, suggestedTitle, closing: selected[2], tags, tagGroup, hasBooking });
       }
-      return [...candidates.values()];
+      return [...candidates.values()].sort((a, b) => Number(b.hasBooking) - Number(a.hasBooking));
     }
 
     function chooseDistinctBatch(pools) {
@@ -1396,9 +1418,11 @@
       const used = new Set([...saved.deletedBodies, ...saved.posts.map(post => post.body)]);
       const template = Object.hasOwn(themes, settings.theme) ? themes[settings.theme] : customTemplates;
       const pools = Object.keys(postAngles).map(angle => unusedCandidates(template, settings, angle, used));
+      const bookingBatch = chooseDistinctBatch(pools.map(pool => pool.filter(post => post.hasBooking)));
+      const batch = bookingBatch.length === pools.length ? bookingBatch : chooseDistinctBatch(pools);
       const createdAt = new Date().toISOString();
 
-      return chooseDistinctBatch(pools).map(({ angle, body, suggestedTitle }) => ({
+      return batch.map(({ angle, body, suggestedTitle }) => ({
         id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
         platform: settings.platform,
         edition: settings.edition,
