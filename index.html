@@ -395,27 +395,26 @@
     };
 
     const editions = { cause: "原因編", care: "セルフケア編" };
-    const suitaBookingUrl = "https://kinmaq.com/branch/osaka/suita/contact/";
 
     // 案ごとに導入と本文の切り口をそろえる。締めとタグは案の間で重複しないように選ぶ。
     const postAngles = {
       mechanism: {
         label: "からだの仕組み",
-        greeting: clinic => `こんにちは。${clinic}です。`,
+        greeting: clinic => `こんにちは、${clinic}です。`,
         careHeading: "【からだをいたわる方法】",
         visitDetails: "初回は姿勢や動きを確認します。",
         booking: (location, details, channel) => `${location}動くときの負担が気になる方へ。${details}初回のご予約は${channel}へ。`
       },
       habit: {
         label: "日常の習慣",
-        greeting: clinic => `${clinic}から、今日も日々のケアをお伝えします！`,
+        greeting: clinic => `${clinic}です。`,
         careHeading: "【日常でできるひと工夫】",
         visitDetails: "初回はつらい動作をお伺いします。",
         booking: (location, details, channel) => `${location}仕事や家事でお困りの方へ。${details}${channel}で初回をご予約ください。`
       },
       impact: {
         label: "続いたときの影響",
-        greeting: clinic => `${clinic}からお伝えします。`,
+        greeting: clinic => `${clinic}からのお知らせです。`,
         careHeading: "【気になる日が続くときのケア】",
         visitDetails: "初回はお悩みの経過をお聞きします。",
         booking: (location, details, channel) => `${location}日々の動きに不便を感じる方へ。${details}ご来院の予約は${channel}へ。`
@@ -1317,7 +1316,6 @@
       const greeting = settings.clinic ? style.greeting(settings.clinic) : "";
       const main = isCare ? `${style.careHeading}\n${section.text}` : section.text;
       const introduction = intro.replaceAll("{theme}", () => settings.theme);
-      const opening = greeting ? `${introduction}\n${greeting}` : introduction;
       const clinicName = settings.clinic.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
       const isSuita = ["kinmaq整体院吹田院", "next整体kinmaq吹田院"].includes(clinicName);
       const hasBooking = !/医療機関|救急|受診/.test(main + context + close);
@@ -1327,24 +1325,18 @@
       const booking = hasBooking ? style.booking(location, details, channel) : "";
       const tags = group?.map(tag => "#" + tag).join(" ");
 
-      function assemble(background, url = "") {
-        const paragraphs = isCare ? [opening, background, main, close] : [opening, main, background, close];
-        if (!isYahoo) paragraphs.unshift(heading);
-        return [...paragraphs, booking, url, tags].filter(Boolean).join("\n\n");
+      function assemble(background) {
+        const sections = isCare ? [background, main] : [main, background];
+        return [greeting, isYahoo ? "" : heading, introduction, ...sections, close, booking, tags]
+          .filter(Boolean).join("\n\n");
       }
 
-      const backgrounds = [context];
-      if (isGoogle && hasBooking) {
+      let body = assemble(context);
+      if (isGoogle && hasBooking && charLength(body) > 450) {
         const [explanation, example] = context.split("\n\n");
         const firstSentence = explanation.match(/^.*?。/)?.[0];
-        if (firstSentence && example) backgrounds.push(`${firstSentence}\n\n${example}`);
+        if (firstSentence && example) body = assemble(`${firstSentence}\n\n${example}`);
       }
-      const options = backgrounds.map(background => assemble(background));
-      if (hasBooking && isSuita && (isGoogle || isYahoo)) {
-        options.unshift(...backgrounds.map(background => assemble(background, suitaBookingUrl)));
-      }
-      const limit = isGoogle ? 450 : isYahoo ? yahooLimit - charLength(suggestedTitle) : Infinity;
-      const body = options.find(option => charLength(option) <= limit) ?? options.at(-1);
       return { body, suggestedTitle, hasBooking };
     }
 
@@ -1557,13 +1549,14 @@
     function historyItem(post, openItems) {
       const item = element("li", "history-item");
       item.dataset.id = post.id;
+      const label = post.title || post.body.match(/^◤[^\n]+◢$/m)?.[0] || post.body.split("\n")[0];
 
       const details = element("details");
       details.open = openItems.has(post.id);
       const summary = element("summary");
       const info = element("span", "history-info");
       info.append(
-        element("span", "history-label", post.title || post.body.split("\n")[0]),
+        element("span", "history-label", label),
         element("span", "history-meta",
           `${post.theme} ・ ${editions[post.edition]} ・ ${platforms[post.platform]} ・ ${dateFormat.format(new Date(post.createdAt))}`)
       );
@@ -1581,7 +1574,7 @@
 
       const remove = element("button", "button delete", "削除");
       remove.type = "button";
-      remove.setAttribute("aria-label", `削除：${post.title || post.body.split("\n")[0]}`);
+      remove.setAttribute("aria-label", `削除：${label}`);
       remove.addEventListener("click", async () => {
         const fallbackFocus = item.nextElementSibling?.dataset.id ?? item.previousElementSibling?.dataset.id;
         try {
